@@ -1,0 +1,21 @@
+# EEG datasets
+data/raw/
+data/cleaned/
+data/splits/
+data/spectrograms/
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Trained models
+models/
+*.pth
+
+# Logs
+logs/
+
+# Generated outputs
+data/reports/*.npz
+
