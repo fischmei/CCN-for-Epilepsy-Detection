@@ -1,0 +1,7 @@
+patient,recording,annotated_seizures,registration_minutes,expected_reconstructed_slots,bytes
+PN01,PN01-1.edf,2,808.95,19,1740292096
+PN03,PN03-1.edf,1,776.95,19,1671479296
+PN03,PN03-2.edf,1,676.0,19,1454396416
+PN05,PN05-2.edf,1,153.75,19,350284288
+PN05,PN05-3.edf,1,125.56666666666666,19,286215680
+PN05,PN05-4.edf,1,81.8,19,186721792

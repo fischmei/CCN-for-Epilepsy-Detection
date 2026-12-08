@@ -1,0 +1,8 @@
+seizure_onset_sec,seizure_offset_sec,patient,recording
+10218,10272,PN01,PN01-1.edf
+46353,46427,PN01,PN01-1.edf
+38673,38784,PN03,PN03-1.edf
+34921,35054,PN03,PN03-2.edf
+7163,7198,PN05,PN05-2.edf
+6846,6876,PN05,PN05-3.edf
+3608,3647,PN05,PN05-4.edf

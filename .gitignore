@@ -1,8 +1,10 @@
 # EEG datasets
 data/raw/
+data/external/
 data/cleaned/
 data/splits/
 data/spectrograms/
+data/windows/
 
 # Python environment
 .venv/
@@ -18,4 +20,5 @@ logs/
 
 # Generated outputs
 data/reports/*.npz
+outputs/best_model/siena_external/expanded/cache/
 

@@ -1,0 +1,24 @@
+slot,cnn_derivation,siena_first,siena_second,available,polarity_reversed,unavailable,method
+0,FP1-F7,Fp1,F7,True,False,False,Subtract second electrode from first
+1,F7-T7,F7,T3,True,False,False,Subtract second electrode from first
+2,T7-P7,T3,T5,True,False,False,Subtract second electrode from first
+3,P7-O1,T5,O1,True,False,False,Subtract second electrode from first
+4,FP1-F3,Fp1,F3,True,False,False,Subtract second electrode from first
+5,F3-C3,F3,C3,True,False,False,Subtract second electrode from first
+6,C3-P3,C3,P3,True,False,False,Subtract second electrode from first
+7,P3-O1,P3,O1,True,False,False,Subtract second electrode from first
+8,FP2-F4,Fp2,F4,True,False,False,Subtract second electrode from first
+9,F4-C4,F4,C4,True,False,False,Subtract second electrode from first
+10,C4-P4,C4,P4,True,False,False,Subtract second electrode from first
+11,P4-O2,P4,O2,True,False,False,Subtract second electrode from first
+12,FP2-F8,Fp2,F8,True,False,False,Subtract second electrode from first
+13,F8-T8,F8,T4,True,False,False,Subtract second electrode from first
+14,T8-P8-0,T4,T6,True,False,False,Subtract second electrode from first
+15,P8-O2,T6,O2,True,False,False,Subtract second electrode from first
+16,FZ-CZ,Fz,Cz,True,False,False,Subtract second electrode from first
+17,CZ-PZ,Cz,Pz,True,False,False,Subtract second electrode from first
+18,P7-T7,T5,T3,True,True,False,Reversed order relative to T7-P7
+19,T7-FT9,T3,,False,False,True,"Imputed, not measured"
+20,FT9-FT10,,,False,False,True,"Imputed, not measured"
+21,FT10-T8,,T4,False,False,True,"Imputed, not measured"
+22,T8-P8-1,T4,T6,False,False,True,"Imputed, not measured"

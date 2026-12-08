@@ -1,104 +1,52 @@
-# Pediatric Epileptic Seizure Detection from EEG Spectrograms: Progress Report
+# Pediatric Epileptic Seizure Detection from EEG Spectrograms
 
-**Carolina Fischmeister · APS360**
+**Carolina Fischmeister · APS360 Applied Fundamentals of Deep Learning**
 
-## 1. Brief Project Description
+This project compares an artificial neural network (ANN) baseline with two convolutional neural networks (CNNs) that combine EEG derivations using learned attention (Model 1) or averaging (Model 11). Each model scores ten-second EEG windows from standardized log-power spectrograms with 23 derivations, 40 frequency bins, and 19 time frames.
 
-About one in ten people will have an epileptic seizure in their lifetime, and 33% of people who have a seizure go on to develop epilepsy. Epilepsy is one of the most common chronic neurological conditions in children. Electroencephalography (EEG) records the brain's electrical activity and is essential for diagnosing and managing epilepsy. Learning to recognize seizure patterns in EEG takes years, and visual examination and annotation are time-consuming. Short-time Fourier transform (STFT) spectrograms show the time-frequency patterns associated with seizures.
+[Final report (PDF)](outputs/final_report/APS360_Final_Report.pdf) · [LaTeX source](outputs/final_report/APS360_Final_Report.tex) · [Model 1 validation examples](outputs/final_report/figures/model_01_validation_examples.png)
 
-**Research question:** How do different neural network architectures influence pediatric epileptic seizure detection in EEG spectrograms?
+## Results
 
-My objective is to maximize seizure sensitivity while minimizing false-positive detections. I compare an artificial neural network (ANN) baseline with a convolutional neural network (CNN) that uses channel-aware attention. Each model takes a standardized log-power STFT spectrogram of a ten-second EEG window as a `(23, 40, 19)` tensor and predicts seizure (1) or non-seizure (0). Future sweeps will examine learning rate, dropout, channel-aware attention, and class-imbalance handling.
+The CHB-MIT splits contain 16 training, three validation, and four held-out test patients. Model 1 had the highest validation average precision (AP) in the ten-configuration sweep, at 0.4583. Its final threshold of 0.31192303 maximized balanced accuracy on the validation patients. The ANN and averaging CNN retained a threshold of 0.05. [CNN sweep](data/reports/cnn_hyperparameter_sweep/cnn_hyperparameter_sweep_comparison.csv) · [Validation threshold selection](outputs/best_model/20261206T205147968199Z/validation/selected_attention_checkpoint.csv) · [Matched-threshold validation comparison](outputs/best_model/20261206T205147968199Z/validation/ablation_at_0_05.csv)
 
-**Table 1. Evaluation metrics for seizure-window detection**
-
-| Metric | Interpretation |
-| --- | --- |
-| Sensitivity | Proportion of seizure windows correctly detected. |
-| Precision | Proportion of predicted seizure windows that contain seizures. |
-| Average precision (AP) | Summarizes precision across recall levels and emphasizes retrieval of rare positive examples. |
-| False-positive windows per hour | Incorrectly flagged windows per non-seizure EEG hour. |
-| F1 score | Harmonic mean of precision and sensitivity. |
-
-Missed seizures can delay recognition and intervention. False-positive detections can increase the workload of EEG reviewers, lead to unnecessary investigations, and contribute to alarm fatigue. Sensitivity measures how often the model finds seizure windows. Precision and false positives per hour help assess whether automated detection can support clinical EEG monitoring.
-
-![Standardized log-power spectrogram for the C3–P3 bipolar derivation over ten seconds](outputs/figures/progress_report/readme/validation-input.png)
-
-*Figure 1. Example model input from the C3–P3 bipolar derivation.*
-
-## 2. Data Processing
-
-I downloaded the CHB-MIT Scalp EEG Database from PhysioNet. The pipeline processed 686 recording files from 24 case folders representing 23 patients. The `chb01` and `chb21` folders contain recordings from the same patient. The EEG recordings were sampled at 256 Hz and include annotated seizure intervals. I randomly assigned 16 patients to training, three to validation, and four to testing, targeting a 70% / 15% / 15% split. Each patient's recordings stay in one split to prevent leakage. Recording durations vary, so window counts differ from the nominal patient-split proportions.
-
-I band-pass filtered each EEG recording at 0.5–40 Hz using FACETpy to remove slow drift and higher-frequency activity, with a possible loss of high-frequency information. I retained 23 consistent bipolar derivations and excluded 31 recordings with incompatible channel layouts. A CSV manifest records the patient, recording, start and end of each non-overlapping ten-second window, and its ground-truth label. Any overlap with an annotated seizure makes the window positive. This rule introduces uncertainty near seizure boundaries when only a small portion of the window overlaps a seizure.
-
-The pipeline converts each window on demand with a Hann-tapered STFT to reduce spectral leakage. It uses 256-sample analysis frames (one second) and a 128-sample overlap (half a second). The 1–40 Hz range yields 40 frequency bins and 19 time frames per derivation. I log-transform the power and standardize it using means and standard deviations estimated from 5,000 training windows. The CNN receives a `(23, 40, 19)` tensor, which the ANN flattens into 17,480 features.
-
-### 2.1 Class Imbalance
-
-**Table 2. Seizure and non-seizure windows in the processed dataset**
-
-| Data split | Seizure | Non-seizure | Total | Non-seizure to seizure |
+| Held-out CHB-MIT model | Threshold | AP | Sensitivity | False-positive windows per non-seizure hour |
 | --- | ---: | ---: | ---: | ---: |
-| Training | 904 | 191,917 | 192,821 | 212.3:1 |
-| Validation | 186 | 31,471 | 31,657 | 169.2:1 |
-| Testing | 171 | 118,012 | 118,183 | 690.1:1 |
+| ANN | 0.05 | 0.1455 | 79.53% | 84.52 |
+| Model 1, validation-selected threshold | 0.31192303 | 0.0781 | 74.27% | 55.46 |
+| Model 1, matched threshold | 0.05 | 0.0781 | 87.13% | 104.42 |
+| Model 11 | 0.05 | 0.0147 | 70.18% | 90.19 |
 
-The training set has about 212 non-seizure windows for every seizure window. The ANN baseline uses class-weighted cross-entropy with weights `[1, 20]`. The primary CNN uses seeded weighted sampling with replacement (80% negative and 20% positive draws) and ordinary cross-entropy. Both reported runs used the original training windows. I will evaluate the implemented seizure-window time-shifting augmentation in a future run. The validation set retains its observed seizure prevalence of 0.59%.
+The ANN had the highest held-out AP. At its validation-selected threshold, Model 1 had the fewest false-positive windows per non-seizure hour. All three models had held-out precision below 1%. [Held-out metrics](outputs/best_model/20261206T205147968199Z/chbmit_test/metrics.csv) · [Window scores](outputs/best_model/20261206T205147968199Z/chbmit_test/window_probabilities.csv)
 
-### 2.2 Future Testing Data
+The external Siena evaluation included seven adult EEG recordings from four patients. With the CHB-MIT thresholds and an adapted montage, pooled AP was 0.0379 for attention and 0.0453 for averaging. The CHSZ work was a compatibility audit. Inference was skipped because the physical amplitude unit of the released signals could not be verified. [Siena results by patient and pooled](outputs/best_model/siena_external/expanded/20261206T220634665361Z/patient_and_pooled_comparison.csv) · [CHSZ file audit](outputs/best_model/chsz_exploratory/20261206T211057195689Z/file_audit.csv)
 
-I will use the held-out test patients after validation-driven tuning of epoch count, batch size, learning rate, dropout, class balance, the seizure classification threshold, and augmentation. I also plan to test on the CHSZ dataset from Huazhong University of Science and Technology, collected from 27 pediatric patients aged three months to ten years.
+## Notebooks
 
-## 3. Model Contributions
+| Experiment | Source | Saved execution |
+| --- | --- | --- |
+| ANN baseline | [ANN_Baseline.ipynb](notebooks/ANN_Baseline.ipynb) | [Validation](outputs/notebooks/progress_report/ANN_Baseline_executed.ipynb) |
+| Attention sweep and averaging ablation | [CNN_Models.ipynb](notebooks/CNN_Models.ipynb) | [Sweep](outputs/notebooks/progress_report/CNN_Models_sweep_executed.ipynb) · [Model 11](outputs/notebooks/progress_report/CNN_Models_model_11_executed.ipynb) |
+| Checkpoint selection and external evaluation | [Best_Model.ipynb](notebooks/Best_Model.ipynb) | [Held-out CHB-MIT](outputs/notebooks/Best_Model_executed.ipynb) · [Siena](outputs/notebooks/Best_Model_Siena_Expanded_executed.ipynb) · [CHSZ audit](outputs/notebooks/Best_Model_CHSZ_executed.ipynb) |
 
-### 3.1 Baseline Model
+## Run locally
 
-The ANN flattens each `(23, 40, 19)` spectrogram into 17,480 features. It uses two fully connected hidden layers of 128 and 64 neurons with ReLU, followed by a two-neuron output layer. It has 2,245,954 trainable parameters. Flattening provides a straightforward baseline and discards the input's explicit time-frequency structure.
+From the repository root, install the Python dependencies and register the notebook kernel.
 
-I trained for five epochs with Adam at a learning rate of 0.001, batch size 64, class weights `[1, 20]`, and no augmentation. Epoch four achieved the highest validation AP (0.4095) and was saved as the best checkpoint. At threshold 0.05, it detects 119 out of 186 seizure windows (63.98% sensitivity), with 2.58% precision and 51.44 false-positive windows per non-seizure hour. Falling training loss and rising validation loss around epoch four suggest possible overfitting. Section [3.3](#33-model-results-and-comparisons) shows examples of correct classifications and errors.
+```sh
+python -m pip install facetpy==2.0.2 mne numpy scipy torch pandas matplotlib scikit-learn jupyterlab ipykernel
+python -m ipykernel install --user --name aps360 --display-name "Python (APS360)"
+```
 
-### 3.2 Primary Model
+Download the CHB-MIT EDFs, case summaries, and recording manifests into `data/raw/chbmit/`, preserving the published paths. Generate the cleaned files with the first command below. The repository already contains the 23-channel split manifests and training normalization used in the report. To regenerate the manifests, run the remaining commands in order. [CHB-MIT Scalp EEG Database](https://physionet.org/content/chbmit/1.0.0/)
 
-My four-convolution CNN treats each of the 23 bipolar spectrograms as a separate input to a shared encoder, followed by learned derivation attention. The encoder has two residual blocks with 3 × 3 convolutions, channel widths of 1 → 8 → 8 and 8 → 16 → 32, and identity or 1 × 1 projection shortcuts. Squeeze-and-excitation (SE) modules recalibrate the convolutional feature maps. Each block ends with 2 × 2 pooling, giving shapes of 8 × 20 × 9 and 32 × 10 × 4.
+```sh
+python scripts/clean_chbmit.py
+python scripts/prepare_windows.py
+python scripts/split_dataset.py
+python scripts/select_channels.py
+```
 
-Each derivation's final feature map is flattened to 1,280 values and projected to a 32-dimensional embedding. A softmax scorer learns attention weights to fuse the 23 embeddings, followed by dropout of 0.3 and a two-logit classifier. The shared encoder preserves each derivation's time-frequency features, and the attention layer learns which derivations contribute most strongly to a prediction.
+The source notebooks contain switches for training, running the sweep, and evaluating checkpoints. Exact inference reruns require the original `.pth` files at the paths recorded in the results CSVs. The repository includes saved notebook outputs, metrics, and prediction scores for review without those files. For external evaluation, use the Siena recordings and seizure lists for PN00, PN01, PN03, and PN05 under `data/external/Siena/`, or the CHSZ audit input `prepro_subject_7.mat` under `data/external/CHSZ/`. [Siena Scalp EEG Database](https://physionet.org/content/siena-scalp-eeg/1.0.0/) · [CHSZ dataset](https://doi.org/10.5281/zenodo.19333249)
 
-The CNN has 48,461 trainable parameters because it reuses convolutional filters across time-frequency locations and EEG derivations. I trained it for five epochs with Adam at a learning rate of 0.001, batch size 64, no augmentation, and 20% seizure-window sampling. Validation AP peaked in epoch one at 0.4583, while training loss continued to decrease. This pattern suggests possible overfitting or a training configuration that needs further tuning. The CNN took approximately overnight to train, so I completed one configuration for this report.
-
-### 3.3 Model Results and Comparisons
-
-I evaluated both saved checkpoints on the same 31,657 validation EEG windows. A model predicts a seizure when its softmax seizure-class score is at least 0.05.
-
-**Table 3. Validation performance at threshold 0.05**
-
-| Metric | Ideal | ANN baseline | Primary CNN |
-| --- | :---: | ---: | ---: |
-| Best epoch | | 4 | 1 |
-| Average precision (AP) | ↑ | 0.4095 | **0.4583** |
-| Sensitivity | ↑ | 63.98% | **89.78%** |
-| Precision | ↑ | **2.58%** | 2.19% |
-| Specificity | ↑ | **85.71%** | 76.28% |
-| F1 score | ↑ | **0.0496** | 0.0427 |
-| Balanced accuracy | ↑ | 0.7484 | **0.8303** |
-| False-positive windows per non-seizure hour | ↓ | **51.44** | 85.40 |
-
-| ANN baseline | Primary CNN |
-| --- | --- |
-| ![ANN validation confusion matrix. TN 26,974, FP 4,497, FN 67, TP 119.](outputs/figures/progress_report/readme/ann-confusion-matrix.png) | ![CNN validation confusion matrix. TN 24,005, FP 7,466, FN 19, TP 167.](outputs/figures/progress_report/readme/cnn-confusion-matrix.png) |
-
-*Figure 2. Validation confusion matrices at threshold 0.05.*
-
-| ANN baseline | Primary CNN |
-| --- | --- |
-| ![ANN spectrograms showing true positive, true negative, false positive, and false negative predictions](outputs/figures/progress_report/readme/ann-validation-examples.png) | ![CNN spectrograms showing true positive, true negative, false positive, and false negative predictions](outputs/figures/progress_report/readme/cnn-validation-examples.png) |
-
-*Figure 3. Correctly and incorrectly classified validation spectrograms at threshold 0.05.*
-
-The CNN improved average precision and detected 48 additional seizure windows. It also flagged 2,969 additional false-positive windows. The higher sensitivity comes with a substantial false-positive burden at this threshold.
-
-The validation outputs are available in the executed [ANN baseline notebook](outputs/notebooks/progress_report/ANN_Baseline_executed.ipynb) and [primary CNN notebook](outputs/notebooks/progress_report/CNN_Models_executed.ipynb).
-
-### 3.4 Conclusion
-
-The primary CNN improved average precision and seizure sensitivity over the ANN. My next step is to train more CNN configurations through a focused sweep over learning rate, batch size, dropout, epoch count, class-imbalance handling, and augmentation. I will then evaluate confidence calibration and classification thresholds on the validation set before evaluating the held-out patients and the separate CHSZ dataset.
+Rebuild the PDF by running `tectonic APS360_Final_Report.tex` from `outputs/final_report/`.

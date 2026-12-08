@@ -1,0 +1,2 @@
+model,checkpoint,best_epoch,val_loss,validation_windows,prediction_threshold,average_precision,sensitivity,precision,specificity,f1,balanced_accuracy,mcc,fp_windows_per_non_seizure_hour,tn,fp,fn,tp
+ANN baseline,models/ann_baseline.pth,4,0.18465409085052548,31657,0.05,0.40945670067404055,0.6397849462365591,0.02577989601386482,0.8571065425312192,0.04956268221574344,0.7484457443838892,0.10760415149229126,51.44164468876108,26974,4497,67,119

@@ -1,0 +1,195 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[top=0.58in,bottom=0.58in,left=0.67in,right=0.67in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\intextsep}{5pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{4pt}
+\setlength{\bibsep}{3.3pt}
+\renewcommand{\bibfont}{\small}
+\renewcommand{\arraystretch}{0.94}
+\linespread{0.94}
+\raggedbottom
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-13pt plus -2pt minus -2pt}{5pt}{\normalfont\Large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-10pt plus -2pt minus -2pt}{4pt}{\normalfont\large\bfseries}}
+\renewcommand{\@maketitle}{%
+  \begin{center}
+    {\LARGE\bfseries \@title\par}
+    \vspace{5pt}
+    {\normalsize\begin{tabular}[t]{c}\@author\end{tabular}\par}
+  \end{center}}
+\makeatother
+
+\title{Pediatric Epileptic Seizure Detection\\from EEG Spectrograms}
+\author{Carolina Fischmeister\\APS360 --- Applied Fundamentals of Deep Learning}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction and Related Work}
+
+Overall, up to one in ten people will have a seizure over their lifespan \citep{whoepilepsy}. Epilepsy is one of the most common chronic neurological conditions in children \citep{hopkins}. Electroencephalography (EEG) records the brain's electrical activity and is essential for diagnosing and managing epilepsy \citep{maganti}. However, learning to recognize seizure patterns in EEG takes time, and visual examination and annotation are also time-consuming \citep{kaur}. Converting EEG signals into Short-Time Fourier Transform (STFT) spectrograms enables visualization of time-frequency patterns associated with seizures \citep{mandhouj}. From these spectrograms, a neural network can learn how activity changes across time, frequency, and derivations directly from spectrograms, while hand-picked band-power features summarize activity in predetermined bands.
+
+Therefore, my goal is to answer the following research question. \emph{How do different neural network architectures influence pediatric epileptic seizure detection in EEG spectrograms?} To investigate this, I compare an Artificial Neural Network (ANN) baseline with a tuned Convolutional Neural Network (CNN) and a CNN with averaging across derivations, aiming to maximize seizure sensitivity while minimizing false-positive detections. As shown in Figure~\ref{fig:flow}, the input is a standardized log-power STFT spectrogram representing a ten-second EEG window as a $(23,40,19)$ tensor, and the output is a window-level prediction of seizure (1) or non-seizure (0). I examined learning rate, dropout, derivation attention, and class-imbalance handling, and evaluated the models using average precision (AP), sensitivity, precision, and false-positive windows per non-seizure hour (FP/h). These measures are clinically relevant because missed seizures can delay intervention and false positives increase reviewer workload \citep{saab,ganguly}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\linewidth]{figures/progress_project_flow.png}
+\caption{General project flow from the progress report, with the nominal patient split and initial decision threshold.}\label{fig:flow}
+\end{figure}
+
+Mandhouj et al. converted EEG signals into STFT spectrograms and used CNNs to classify normal, pre-ictal, and ictal activity \citep{mandhouj}, while Vo et al. applied Squeeze-and-Excitation attention with residual skip connections in a CNN for EEG image classification \citep{vo}. Rashed-Al-Mahfuz et al. developed a shallow four-layer CNN with fully connected layers and dropout to classify seizures from EEG time-frequency images \citep{rashed}, and Yan et al. compared CNNs with 2, 4, 7, and 10 convolutional layers \citep{yan}. Xu et al. compared CNN and ANN classifiers for EEG classification using STFT-based spectrum images, supporting my comparison against a fully connected ANN baseline \citep{xu}.
+
+\section{Data Processing}
+
+To compare these architectures, I used the CHB-MIT Scalp EEG Database from PhysioNet \citep{chbmit,shoeb,physionet}. My pipeline processed 686 recording files, grouping the 24 case folders into 23 patient groups because \texttt{chb01} and \texttt{chb21} belonged to the same patient. The recordings were sampled at 256 Hz and include annotated seizure intervals. To prevent leakage, I split the data by patient. As recording durations vary, the proportion of windows in each split differs from its proportion of patients (Table~\ref{tab:splits}).
+
+I then band-pass filtered the continuous EEG at 0.5--40 Hz using a zero-phase FIR filter in FACETpy \citep{facetpy} and retained the same 23 ordered bipolar derivations, excluding 31 recordings with missing required derivations. A CSV manifest records the patient, recording, start and end of each non-overlapping ten-second window, and its ground truth label ($y$). I labelled a window seizure (1) if any part overlapped an annotated seizure and non-seizure (0) otherwise. As a result, labelling introduces uncertainty near seizure boundaries when only a brief portion of the window contains seizure activity.
+
+\begin{table}[H]
+\centering\small
+\caption{Patient-disjoint CHB-MIT splits after channel selection.}\label{tab:splits}
+\begin{tabular}{lrrrr}
+\toprule
+Split & Patients & Windows & Seizure & Seizure (\%) \\
+\midrule
+Training & 16 & 192,821 & 904 & 0.469 \\
+Validation & 3 & 31,657 & 186 & 0.588 \\
+Held-out test & 4 & 118,183 & 171 & 0.145 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To generate spectrograms, I converted volts to microvolts and applied a Hann-tapered STFT to reduce spectral leakage \citep{harris}. With 256-sample frames, 128-sample overlap, and no padding, I retained 40 frequencies (1--40 Hz) and 19 time frames per derivation. I then squared the STFT magnitude to obtain power $P$, computed $\log_{10}(P+10^{-12})$, and standardized each derivation with the mean and standard deviation from 5,000 training windows only. This yielded $(23,40,19)$ input tensors for the CNN, with examples from one derivation shown in Figure~\ref{fig:examples}.
+
+\section{Model Architectures}
+
+\textbf{ANN baseline.} My ANN flattens each $(23,40,19)$ STFT spectrogram to 17,480 features, then uses fully connected hidden layers of 128 and 64 neurons with ReLU and a two-neuron output layer, for 2,245,954 trainable parameters. This flattening provides a straightforward reference without explicit time-frequency feature extraction. For training, I used Adam with a learning rate of 0.001, batch size 64, five epochs, class-weighted cross-entropy with weights $[1,20]$, and no augmentation. I saved epoch four as the best checkpoint because it had the highest validation average precision (AP), 0.4095. At threshold 0.05, this checkpoint detected 119 of 186 seizure windows (63.98\% sensitivity) with 2.58\% precision and 51.44 false-positive windows per non-seizure hour.
+
+\textbf{Primary CNN and averaging ablation.} I introduced shared derivation-wise feature extraction, with the encoder processing each of the 23 bipolar spectrograms separately before learned derivation attention. The encoder uses two residual blocks with filter widths $1\to8\to8$ and $8\to16\to32$, each with two $3\times3$ convolutions with stride 1 and padding 1, ReLU between convolutions and after shortcut addition, and a $1\times1$ projection on the shortcut \citep{he}. Each Squeeze-and-Excitation (SE) module recalibrates the feature maps using global average pooling followed by a two-layer gate with reduction factor 4, ReLU, and sigmoid \citep{hu}. Then, $2\times2$ max pooling gives feature maps of $8\times20\times9$ and $32\times10\times4$, with the second map flattened to 1,280 values and projected to a 32-dimensional embedding per derivation.
+
+In Model 1, a shared linear scorer gives each embedding $e_d$ a scalar score, and softmax converts the 23 scores into weights for the sum $z=\sum_{d=1}^{23}\alpha_d e_d$. Model 11 changes the fusion step by averaging the embeddings, $z=\frac{1}{23}\sum_{d=1}^{23}e_d$. Both models use dropout of 0.3 and a two-logit classifier, followed by softmax to obtain seizure scores. To isolate the choice of derivation fusion, I trained both models from scratch with the same encoder and classifier architectures, patient splits, and settings. They have 48,461 and 48,428 parameters, respectively.
+
+\section{Validation and Model Selection}
+
+For every seizure window, training had about 212 non-seizure windows. To address this imbalance, Model 1 and Model 11 used seeded weighted sampling with replacement (20\% expected positive draws), ordinary cross-entropy, Adam at 0.001, batch size 64, five epochs, and no augmentation. For evaluation, I retained the original class imbalance on validation. I used AP to summarize precision across recall levels and computed false-positive windows per non-seizure hour (FP/h) by dividing false positives by the total duration in hours of the negative windows.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{0.88}
+\caption{Ten attention configurations on CHB-MIT validation. Settings are relative to Model 1.}\label{tab:sweep}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+Model & Change from Model 1 & Best epoch & Threshold & AP & Sens. (\%) & FP/h \\
+\midrule
+1 & Original settings & 1 & 0.05 & 0.4583 & 89.78 & 85.40 \\
+2 & 10 epochs & 10 & 0.05 & 0.3747 & 44.62 & 2.35 \\
+3 & Batch 32 & 5 & 0.05 & 0.4111 & 50.00 & 6.42 \\
+4 & Learning rate 0.0003 & 1 & 0.05 & 0.4160 & 89.25 & 66.63 \\
+5 & Dropout 0.2 & 1 & 0.05 & 0.3037 & 73.12 & 33.28 \\
+6 & 10\% positive sampling & 5 & 0.05 & 0.3197 & 56.45 & 8.83 \\
+7 & Seizure time-shift augmentation & 4 & 0.05 & 0.3589 & 53.76 & 10.62 \\
+8 & Threshold only, Model 1 weights & 1 & 0.10 & 0.4583 & 86.02 & 54.16 \\
+9 & Changes from 2--7 & 7 & 0.10 & 0.3821 & 49.46 & 11.68 \\
+10 & Changes from 2, 4, and 7 & 6 & 0.20 & 0.3672 & 55.91 & 7.30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+\subsection{Hyperparameter and Threshold Results}
+
+As shown in Table~\ref{tab:sweep}, the original CNN reached its highest validation AP at epoch 1 and generated 85.40 false-positive windows per non-seizure hour at threshold 0.05, while training loss continued to drop in later epochs. The ten-epoch run and batch size of 32 greatly reduced false positives but missed about half the positive windows. With a lower learning rate, sensitivity stayed similar, while false positives and AP decreased. Lower dropout, less positive sampling, and time-shift augmentation reduced sensitivity, FP/h, and AP. Overall, Model 1 had the highest AP across nine distinct attention checkpoints. Using the same checkpoint, Model 8 shows that changing the threshold moves the operating point while leaving the trained model and its AP unchanged.
+
+At the common threshold of 0.05, Model 11 peaked at epoch 3 with AP 0.3979 and detected 123 of 186 seizure windows (66.13\% versus 89.78\% for Model 1). Averaging gave higher specificity (86.87\% versus 76.28\%) and 47.25 rather than 85.40 false-positive windows per non-seizure hour. I then chose the final Model 1 threshold of 0.31192303 by maximizing balanced accuracy (mean of sensitivity and specificity) on validation, taking the higher threshold on ties. At this threshold, validation sensitivity was 81.72\%, specificity was 93.93\%, balanced accuracy was 87.83\%, and FP/h was 21.85. For the ANN and Model 11, I kept the threshold at 0.05.
+
+\subsection{Held-Out CHB-MIT Patients}
+
+After selecting the operating points on validation, I evaluated the frozen checkpoints on four previously unseen patients, with 171 seizure windows among 118,183 windows. Table~\ref{tab:test} reports the final operating points and includes Model 1 at 0.05 for a direct ablation comparison. At that common threshold, attention detected 29 more seizure windows than averaging and generated 4,664 more false-positive windows. At the validation-selected threshold, Model 1 had the lowest FP/h and highest specificity, with lower sensitivity than the ANN at its fixed threshold. Although the ANN's AP was below Model 1 on validation (0.4095 versus 0.4583), its AP was higher on the held-out patients (0.1455 versus 0.0781), reflecting the limits of ranking checkpoints on three validation patients. In addition, seizure prevalence fell from 0.59\% to 0.14\%, which affects precision and AP. All three models had held-out precision below 1\%.
+
+\begin{table}[H]
+\centering\small
+\caption{Held-out CHB-MIT results. The two attention rows use the same checkpoint.}\label{tab:test}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Model & Threshold & AP & Sens. (\%) & Spec. (\%) & Prec. (\%) & TP/171 & FP/h \\
+\midrule
+ANN baseline & 0.05 & 0.1455 & 79.53 & 76.52 & 0.488 & 136 & 84.52 \\
+Attention (selected) & 0.31192303 & 0.0781 & 74.27 & 84.59 & 0.694 & 127 & 55.46 \\
+Attention (same threshold) & 0.05 & 0.0781 & 87.13 & 71.00 & 0.433 & 149 & 104.42 \\
+Averaging & 0.05 & 0.0147 & 70.18 & 74.95 & 0.404 & 120 & 90.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Qualitative Results}
+
+To examine Model 1's errors, Figure~\ref{fig:examples} shows the first validation window in manifest order for each outcome. As seen in these examples, both correctly and incorrectly classified spectrograms show stronger standardized log-power at lower frequencies. Because the false positive scored higher than the false negative, a threshold above the false-positive score would still miss that seizure window. As the model uses all 23 derivations, these plots of C3--P3 show only part of the information used for each prediction.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/model_01_validation_examples.png}
+\caption{Model 1 validation examples for derivation C3--P3 at threshold 0.05. Each panel gives its outcome, seizure score, recording, and window start.}\label{fig:examples}
+\end{figure}
+
+\newpage
+\section{External Testing and Discussion}
+
+\subsection{Siena Scalp EEG}
+
+To examine how the frozen CNNs transferred to an external dataset, I tested them on seven adult Siena recordings from four patients \citep{siena,detti}, combining \texttt{PN00-1.edf} with six recordings from the first three additional eligible patients in database order. I first used the EDF header calibration (0.125 microvolts per count), then resampled the continuous 512 Hz EEG to 256 Hz with antialias filtering and applied the CHB-MIT band-pass, windowing, and normalization. To reconstruct the montage, I subtracted electrode pairs assuming a common reference, which was undocumented. This gave eighteen unique bipolar pairs and one sign-reversed copy for 19 of 23 input slots, with the four missing slots set to zero in standardized spectrogram space. I kept the CHB-MIT checkpoints and thresholds for the 15,995 complete, annotation-covered windows (44.43 hours), which included 62 positives.
+
+\begin{table}[H]
+\centering\small
+\caption{Siena results by patient and pooled over concatenated window scores. Attention uses threshold 0.31192303 and averaging uses 0.05.}\label{tab:siena}
+\begin{tabular}{@{}lrrrcrrrcrrr@{}}
+\toprule
+ & & & & & \multicolumn{3}{c}{Attention} & & \multicolumn{3}{c}{Averaging} \\
+\cmidrule{6-8}\cmidrule{10-12}
+Patient & EDFs & Windows & Seizure & & AP & Sens. (\%) & FP/h & & AP & Sens. (\%) & FP/h \\
+\midrule
+PN00 & 1 & 260 & 8 & & 0.5295 & 37.50 & 0.00 & & 0.1847 & 25.00 & 31.43 \\
+PN01 & 1 & 4,853 & 15 & & 0.4956 & 53.33 & 3.87 & & 0.4416 & 66.67 & 96.36 \\
+PN03 & 2 & 8,717 & 26 & & 0.0045 & 34.62 & 68.60 & & 0.0053 & 34.62 & 51.24 \\
+PN05 & 3 & 2,165 & 13 & & 0.0044 & 0.00 & 54.37 & & 0.0069 & 15.38 & 70.93 \\
+\midrule
+Pooled & 7 & 15,995 & 62 & & 0.0379 & 32.26 & 45.93 & & 0.0453 & 37.10 & 67.29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:siena}, attention produced zero false positives among 252 non-seizure windows on PN00, while missing five of eight seizure windows. On PN05, attention missed all 13 seizure windows. Across the four patients, averaging detected three more positive windows and produced 945 more false positives at its fixed operating point. Pooled specificity was 87.24\% for attention and 81.31\% for averaging, with precision of 0.97\% and 0.77\%, respectively. Averaging had slightly higher pooled AP on Siena, reversing the ordering on CHB-MIT. Because this robustness experiment used adapted inputs and the recording filters, age groups, montage, and seizure prevalence differ, the results cannot isolate the cause of the performance change or support a direct comparison of AP across datasets.
+
+\subsection{CHSZ Compatibility, Limitations, and Ethics}
+
+To explore external testing on pediatric EEG, I separately investigated the CHSZ dataset \citep{chsz}. Because its four-second trials contain 18 bipolar derivations at 500 Hz and my CNN expects ten seconds and 23 derivations, I investigated mapping the available derivations, imputing missing channels, and padding in time. However, the physical amplitude units of the downloaded MATLAB signals could not be verified. Since the original preprocessing uses log-power in microvolt-scaled signals and fixed training statistics, I skipped inference and report no CHSZ performance.
+
+The main implementation challenges were keeping all recordings from a patient together, handling inconsistent derivation layouts, and preserving signal scale across recording systems. With three validation patients and one training run per setting, the results support a sensitivity and false-positive trade-off from learned attention on CHB-MIT at a common threshold, leaving open whether it is preferable for unseen patients or recording systems. In particular, both CNNs lost AP on the held-out patients, and the large false-positive burden remains even after threshold selection.
+
+Missed seizures can delay recognition, while false-positive detections can increase reviewer workload and contribute to alarm fatigue \citep{saab,ganguly}. Because several ten-second windows may belong to one seizure, these metrics apply at the window level. In addition, the small pediatric cohort and adult montage adaptation leave performance across ages, hospitals, and seizure types uncertain, so clinical use would require independent evaluation and human review. I used the deidentified public recordings with attribution.
+
+\smallskip
+\textbf{AI assistance.} I used OpenAI's ChatGPT to help draft and edit this report, check saved results, format the deliverables, and incorporate the progress-report diagram in Figure~\ref{fig:flow}.
+
+\clearpage
+\begingroup
+\raggedright
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\endgroup
+\end{document}

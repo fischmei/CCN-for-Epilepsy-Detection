@@ -1,0 +1,2 @@
+model,checkpoint,best_epoch,threshold,windows,average_precision,sensitivity,specificity,precision,f1,balanced_accuracy,mcc,fp_windows_per_non_seizure_hour,tn,fp,fn,tp
+Model 1,models/cnn_primary_sampler_noaug.pth,1,0.31192303,31657,0.4582903459003215,0.8172043010752689,0.9393092053001175,0.07371483996120272,0.13523131672597866,0.8782567531876933,0.2343014234361299,21.848686091957674,29561,1910,34,152

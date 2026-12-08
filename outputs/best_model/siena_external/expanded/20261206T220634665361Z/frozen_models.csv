@@ -1,0 +1,3 @@
+model,checkpoint,threshold
+Model 1 (attention),models/cnn_primary_sampler_noaug.pth,0.31192303
+Model 11 (averaging),outputs/model_11/20261204T171738188501Z/model_11_checkpoint.pth,0.05

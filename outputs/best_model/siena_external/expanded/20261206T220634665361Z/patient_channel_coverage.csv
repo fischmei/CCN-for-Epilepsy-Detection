@@ -1,0 +1,5 @@
+patient,reconstructed_slots,imputed_slots,missing_derivations,reference,recording
+PN00,19,4,"T7-FT9, FT9-FT10, FT10-T8, T8-P8-1",Native reference undocumented; shared reference assumed,PN00-1.edf
+PN01,19,4,"T7-FT9, FT9-FT10, FT10-T8, T8-P8-1",Native reference undocumented; shared reference assumed,PN01-1.edf
+PN03,19,4,"T7-FT9, FT9-FT10, FT10-T8, T8-P8-1",Native reference undocumented; shared reference assumed,"PN03-1.edf, PN03-2.edf"
+PN05,19,4,"T7-FT9, FT9-FT10, FT10-T8, T8-P8-1",Native reference undocumented; shared reference assumed,"PN05-2.edf, PN05-3.edf, PN05-4.edf"

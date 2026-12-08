@@ -1,0 +1,9 @@
+model,outcome,patient,recording,start_sec,end_sec,probability
+Model 1 (attention),True positive,PN01,PN01-1.edf,10220,10230,0.9999959468841553
+Model 1 (attention),True negative,PN03,PN03-1.edf,0,10,0.14420275390148163
+Model 1 (attention),False positive,PN05,PN05-2.edf,0,10,0.7068533897399902
+Model 1 (attention),False negative,PN01,PN01-1.edf,10210,10220,0.08596108853816986
+Model 11 (averaging),True positive,PN01,PN01-1.edf,10210,10220,0.33277663588523865
+Model 11 (averaging),True negative,PN03,PN03-1.edf,10,20,0.00048236511065624654
+Model 11 (averaging),False positive,PN05,PN05-2.edf,0,10,0.9944301247596741
+Model 11 (averaging),False negative,PN01,PN01-1.edf,10260,10270,0.03388643264770508

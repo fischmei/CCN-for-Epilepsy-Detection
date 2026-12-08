@@ -1,0 +1,2 @@
+recording,sampling_hz,edf_duration_sec,annotation_coverage_sec,edf_start_clock,edf_records,reference,continuity,eeg_header_unit,mne_unit,eeg_uv_per_count,eog_or_ecg_used,reconstructed_slots,imputed_slots,complete_windows,covered_windows,uncovered_windows,seizure_windows,non_seizure_windows,partial_window_sec,annotated_seizures
+PN00-1.edf,512.0,2625.0,2605,19.39.33,2625,Individual referential electrodes; original reference undocumented,Continuous EDF; complete records and no embedded annotations,uV,V,0.125,False,19,4,262,260,2,8,252,5.0,1

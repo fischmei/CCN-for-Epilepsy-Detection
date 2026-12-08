@@ -1,0 +1,24 @@
+chsz_derivation,cnn_derivation,mapping_type,source_index,destination_index,polarity,missing
+Fp1-F7,FP1-F7,Direct,12,0,1,False
+F7-T3,F7-T7,Electrode aliases,13,1,1,False
+T3-T5,T7-P7,Electrode aliases,14,2,1,False
+T5-O1,P7-O1,Electrode aliases,15,3,1,False
+Fp1-F3,FP1-F3,Direct,4,4,1,False
+F3-C3,F3-C3,Direct,5,5,1,False
+C3-P3,C3-P3,Direct,6,6,1,False
+P3-O1,P3-O1,Direct,7,7,1,False
+Fp2-F4,FP2-F4,Direct,0,8,1,False
+F4-C4,F4-C4,Direct,1,9,1,False
+C4-P4,C4-P4,Direct,2,10,1,False
+P4-O2,P4-O2,Direct,3,11,1,False
+Fp2-F8,FP2-F8,Direct,8,12,1,False
+F8-T4,F8-T8,Electrode aliases,9,13,1,False
+T4-T6,T8-P8-0,Electrode aliases,10,14,1,False
+T6-O2,P8-O2,Electrode aliases,11,15,1,False
+Fz-Cz,FZ-CZ,Direct,16,16,1,False
+Cz-Pz,CZ-PZ,Direct,17,17,1,False
+T3-T5,P7-T7,Reversed polarity (same measured pair),14,18,-1,False
+,T7-FT9,"Imputed, not measured",,19,,True
+,FT9-FT10,"Imputed, not measured",,20,,True
+,FT10-T8,"Imputed, not measured",,21,,True
+,T8-P8-1,"Imputed, not measured",,22,,True
